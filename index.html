@@ -64,7 +64,7 @@ ul{margin:6px 0;padding-left:20px}code{background:var(--bg);padding:1px 5px}
 <div class="row"><select id="vdef" aria-label="Jenis kendaraan"></select><button id="vadd">Tambah kendaraan baru</button></div>
 <p class="mu">Kendaraan baru muncul di lahan kosong dekat posisi karakter, bensin penuh, tanpa isi.</p></section>
 <section><h2>Garasi</h2>
-<p class="mu">Urut dari yang terdekat. Panggil memindahkan kendaraan ke lahan kosong dekat karakter. Trailer tidak ikut pindah.</p><p class="mu">Untuk bengkel: simpan game saat karakter berdiri di tengah bengkel, lalu tekan "Taruh di posisi saya".</p><p class="mu">Kapasitas tangki per jenis kendaraan (dipakai saat mengisi bensin). RV 150; angka lain hanya perkiraan, ubah bila perlu.</p><div class="gr" id="cap"></div><div class="row"><select id="gf" aria-label="Filter jenis kendaraan"></select><input id="gq" placeholder="cari jenis, nomor, atau mod" autocomplete="off" autocapitalize="off"> <label><input type="checkbox" id="gw"> Sembunyikan bangkai</label> <span id="gc" class="mu"></span></div>
+<p class="mu">Urut dari yang terdekat. Panggil memindahkan kendaraan ke lahan kosong dekat karakter. Trailer tidak ikut pindah.</p><p class="mu">Untuk bengkel: berdiri menghadap tempat kosong di bengkel, simpan game, lalu tekan "Taruh di depan saya".</p><p class="mu">Kapasitas tangki per jenis kendaraan (dipakai saat mengisi bensin). RV 150; angka lain hanya perkiraan, ubah bila perlu.</p><div class="gr" id="cap"></div><div class="row"><select id="gf" aria-label="Filter jenis kendaraan"></select><input id="gq" placeholder="cari jenis, nomor, atau mod" autocomplete="off" autocapitalize="off"> <label><input type="checkbox" id="gw"> Sembunyikan bangkai</label> <span id="gc" class="mu"></span></div>
 <div id="gar"></div></section>
 <section><h2>Peti baru</h2>
 <p class="mu">Peti muncul dekat posisi karakter. Barang dipecah otomatis sesuai batas tumpukan. Id barang harus yang sudah ada di save.</p>
@@ -406,9 +406,12 @@ function garage(){const h=$('#gar'),p=D.player.position,far=v=>hyp(v.position.x-
   c.textContent='Panggil';c.className='g';c.onclick=()=>{const q=spot(6,9,8,45);if(!q){say('Tidak ada lahan kosong di dekat karakter.',1);return}
    v.position.x=q.x;v.position.y=0;v.position.z=q.z;if(v.rotation)v.rotation={x:0,y:0,z:0,w:1};sum();note(v.def+' dipanggil ke x '+q.x+', z '+q.z+'.');say('Kendaraan dipanggil.')};
   r.append(l,f,c);
-  const gb=document.createElement('button');gb.textContent='Taruh di posisi saya (bengkel)';gb.onclick=()=>{const p=D.player.position;
-   if(D.vehicles.some(o=>o!==v&&hyp(o.position.x-p.x,o.position.z-p.z)<3)){say('Sudah ada kendaraan di posisi karakter. Pindahkan dulu.',1);return}
-   const x=p.x,z=p.z;v.position.x=x;v.position.y=p.y;v.position.z=z;if(v.rotation)v.rotation={x:0,y:0,z:0,w:1};p.x=x+3.5;sum();note(v.def+' #'+v.uid+' ditaruh di posisi karakter; karakter digeser 3,5 m ke kanan.');say('Kendaraan dipindah ke posisimu.')};
+  const gb=document.createElement('button');gb.textContent='Taruh di depan saya (bengkel)';gb.onclick=()=>{const p=D.player.position,deg=+D.player.rotationY||0,a=deg*Math.PI/180;
+   let spot=null,near=null;
+   for(const d of [4,5,6]){const x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;near=D.vehicles.find(o=>o!==v&&hyp(o.position.x-x,o.position.z-z)<3);if(!near){spot={x,z,d};break}}
+   if(!spot){say('Di depan karakter ada '+near.def+' #'+near.uid+'. Hadapkan karakter ke tempat kosong lalu simpan lagi.',1);return}
+   v.position.x=spot.x;v.position.y=p.y;v.position.z=spot.z;if(v.rotation)v.rotation={x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)};
+   sum();note(v.def+' #'+v.uid+' ditaruh '+spot.d+' m di depan karakter.');say('Kendaraan ditaruh di depanmu.')};
   r.append(gb);
   if(v.def!=='bike'){const m=document.createElement('button');m.textContent='Cat dan mod';m.className='g';m.onclick=()=>{OPEN=OPEN===v.uid?0:v.uid;garage()};r.append(m);if(OPEN===v.uid){r.style.flexWrap='wrap';r.append(modPanel(v))}}
   if(v.wreck){const w=document.createElement('button');w.textContent='Pulihkan bangkai (percobaan)';w.onclick=()=>{fix(v);v.wreck=0;S(v,'color',0);S(v,'livery','');S(v,'keyInIgnition',true);S(v,'locked',false);v.fuel=Math.max(v.fuel||0,FUEL[v.def]||0);note(v.def+' #'+v.uid+': bangkai dipulihkan.');say('Bangkai dipulihkan. Cek di game.')};r.append(w)}

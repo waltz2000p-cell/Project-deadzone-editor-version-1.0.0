@@ -1,4 +1,4 @@
-const C='dz-a69ace65';
+const C='dz-170b0c36';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('dz-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 // internet dulu supaya pembaruan langsung terpakai, simpanan dipakai saat offline
