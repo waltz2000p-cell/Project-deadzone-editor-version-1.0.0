@@ -44,6 +44,7 @@ ul{margin:6px 0;padding-left:20px}code{background:var(--bg);padding:1px 5px}
 <main id="app" hidden>
 <div id="ub"><button id="undo" disabled>Urungkan satu langkah</button></div>
 <section><h2>Ringkasan</h2><div id="sum" class="mu"></div></section>
+<section><h2>Musim</h2><p class="mu">1 musim 14 hari: panas, gugur, dingin, semi.</p><div id="sn" class="mu"></div><label>Ubah ke awal musim <select id="ssel"><option value="0">Panas</option><option value="1">Gugur</option><option value="2" selected>Dingin</option><option value="3">Semi</option></select></label> <button id="swin">Ubah musim (percobaan)</button> <button id="sres">Kembalikan hitungan awal</button></section>
 <section><h2>Ternak dan beruang</h2><p class="mu">Ternak tersimpan di palung pakan. Arti kodenya masih dugaan, jadi pakai salinan save.</p><div id="cw" class="mu"></div><p class="mu">Kandang: sapi dan domba masuk ke palung pakan, ayam ke kandang ayam.</p><label>Taruh di <select id="cwh"><option value="pen">Kandang</option><option value="near">Dekat karakter (percobaan)</option></select></label>
 <button id="cowf">Tambah sapi betina</button> <button id="cbull">Tambah sapi jantan (percobaan)</button> <button id="shp">Tambah domba betina (percobaan)</button> <button id="shm">Tambah domba jantan (percobaan)</button>
 <div><button id="hen">Tambah ayam betina</button> <button id="roo">Tambah ayam jantan</button></div>
@@ -209,7 +210,7 @@ function extra(){$('#st2').replaceChildren();$('#sb').replaceChildren();$('#tv')
 function sel(host,label,opts,get,set){const l=document.createElement('label'),s=document.createElement('select');l.append(label);
  opts.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t;s.append(o)});s.value=get();s.onchange=()=>set(+s.value);l.append(s);host.append(l)}
 $('#heal').onclick=()=>{if(!D)return;const p=D.player;
- (p.body&&p.body.parts||[]).forEach(q=>Object.assign(q,{wound:0,bleeding:false,healLeft:0,bleedLeft:0,dirt:0,infected:false,fracture:false,fractureLeft:0}));
+ (p.body&&p.body.parts||[]).forEach(q=>Object.assign(q,{wound:0,bleeding:false,healLeft:0,bleedLeft:0,dirt:0,infected:false,fracture:false,fractureLeft:0},'bullets' in q?{bullets:0}:{}));
  Object.assign(p,{bleeding:0,infected:false,infection:0,infectionBite:false,coldSickness:0});note('Semua luka, patah tulang, dan infeksi disembuhkan.');say('Karakter disembuhkan.')};
 $('#bfix').onclick=()=>{if(!D)return;D.builds.forEach(b=>{b.hp=b.maxHp});note(D.builds.length+' bangunan dipulihkan ke HP penuh.');say('Bangunan diperbaiki.')};
 $('#zdel').onclick=()=>{if(!D)return;const n=D.zombies.length;D.zombies=[];zc();note(n+' zombie dihapus.');say('Zombie dihapus.')};
@@ -293,7 +294,15 @@ $('#hen').onclick=()=>addChick('live_hen','Ayam betina');$('#roo').onclick=()=>a
 $('#bear').onclick=()=>{if(!D)return;const L=D.bears?.list;if(!L||!L.length){say('Data beruang tidak ada di save ini.',1);return}
  const p=D.player.position;L.push({...L[0],pos:{x:p.x+60,y:0,z:p.z},hp:900,seed:Math.floor(Math.random()*2e9),dead:false,deadAt:0,carved:false});
  note('1 beruang ditambahkan 60 m di kanan karakter.');say('Beruang ditambahkan. Siapkan senjata.')};
-function baseSum(){cows();if(!D)return;const[cx,cz]=center(),r=+$('#rad').value||100,
+const SN=['panas','gugur','dingin','semi'],mod=(n,m)=>((n%m)+m)%m;
+function season(){if(!D)return;if(D.sandbox?.seasons===0){lines('#sn',['Musim dinonaktifkan di dunia ini.']);return}
+ const start=D.sandbox?.seasons===2?2:0,i=mod(D.day-(D.seasonDay0??1)+start*14,56),now=Math.floor(i/14),L=['Hari '+D.day+': musim '+SN[now]+', hari ke-'+(i%14+1)+' dari 14.'];
+ [1,2,3,0].forEach(k=>{const first=D.day+mod(k*14-i,56)||D.day,d=first===D.day?first+56:first;L.push('Musim '+SN[k]+' berikutnya: hari '+d+' sampai '+(d+13)+' ('+(d-D.day)+' hari lagi).')});
+ lines('#sn',L)}
+function setSeason(d,msg){if(!D)return;if(!('seasonDay0' in D)){say('Save ini tidak punya data musim.',1);return}D.seasonDay0=d;note(msg);season();say(msg)}
+$('#swin').onclick=()=>{if(!D)return;const k=+$('#ssel').value,start=D.sandbox?.seasons===2?2:0;setSeason(mod(D.day-(k-start)*14-1,56)+1,'Hari ini dijadikan hari pertama musim '+SN[k]+'.')};
+$('#sres').onclick=()=>setSeason(1,'Hitungan musim dikembalikan.');
+function baseSum(){season();cows();if(!D)return;const[cx,cz]=center(),r=+$('#rad').value||100,
   a=[...D.builds.filter(b=>hyp(b.pos.x-cx,b.pos.z-cz)<=r).flatMap(b=>b.items||[]),...baseV().flatMap(v=>[...(v.trunk||[]),...(v.glovebox||[]),...(v.fridge||[])])];
  lines('#bs',CAT.map(([n,re])=>{const t={};let sum=0;a.forEach(i=>{if(i&&re.test(i.id)){t[i.id]=(t[i.id]||0)+(i.count||1);sum+=i.count||1}});
   return n+': '+sum+(sum?' ('+Object.keys(t).sort().map(k=>k+' '+t[k]).join(', ')+')':'')})
